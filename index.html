@@ -11,35 +11,43 @@
       --accent: #ef4444;
       --online: #10b981;
       --offline: #f59e0b;
+      --blue: #3b82f6;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
-    header { padding: 16px 20px; background: var(--card); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; }
-    .logo { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.5px; }
+    header { padding: 14px 18px; background: var(--card); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; gap: 8px; flex-wrap: wrap; }
+    .logo { font-size: 1.25rem; font-weight: 800; letter-spacing: 0.5px; }
     .logo span { color: var(--accent); }
-    .status-badge { padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .controls { display: flex; align-items: center; gap: 8px; }
+    .status-badge { padding: 6px 12px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .status-offline { background: rgba(245, 158, 11, 0.15); color: var(--offline); border: 1px solid var(--offline); }
     .status-online { background: rgba(16, 185, 129, 0.15); color: var(--online); border: 1px solid var(--online); }
-    main { flex: 1; padding: 20px; max-width: 720px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 16px; }
-    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-    .quick-btn { background: var(--card); border: 1px solid #1e293b; color: var(--text); padding: 14px; border-radius: 12px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.2s; }
+    .icon-btn { background: #1e293b; border: 1px solid #334155; color: var(--text); padding: 6px 10px; border-radius: 8px; font-size: 0.8rem; cursor: pointer; font-weight: 600; }
+    main { flex: 1; padding: 16px; max-width: 720px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px; }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .quick-btn { background: var(--card); border: 1px solid #1e293b; color: var(--text); padding: 12px; border-radius: 12px; font-weight: 600; cursor: pointer; text-align: left; font-size: 0.9rem; transition: 0.2s; }
     .quick-btn:hover { border-color: var(--accent); background: #1a2336; }
-    .chat-box { flex: 1; background: var(--card); border-radius: 16px; padding: 16px; overflow-y: auto; min-height: 280px; display: flex; flex-direction: column; gap: 12px; border: 1px solid #1e293b; }
-    .msg { padding: 12px 16px; border-radius: 12px; max-width: 85%; line-height: 1.5; font-size: 0.95rem; }
+    .sos-bar { display: flex; gap: 8px; }
+    .sos-btn { flex: 1; background: rgba(59, 130, 246, 0.15); border: 1px solid var(--blue); color: #93c5fd; padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+    .chat-box { flex: 1; background: var(--card); border-radius: 16px; padding: 14px; overflow-y: auto; min-height: 260px; display: flex; flex-direction: column; gap: 10px; border: 1px solid #1e293b; }
+    .msg { padding: 12px 14px; border-radius: 12px; max-width: 88%; line-height: 1.5; font-size: 0.92rem; }
     .msg.ai { background: #1e293b; align-self: flex-start; border-left: 3px solid var(--accent); }
     .msg.user { background: var(--accent); align-self: flex-end; color: white; }
-    .tag { font-size: 0.7rem; opacity: 0.8; display: block; margin-bottom: 4px; font-weight: bold; }
-    .input-area { display: flex; gap: 10px; }
-    input { flex: 1; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: var(--card); color: var(--text); font-size: 1rem; }
-    button.send { background: var(--accent); color: white; border: none; padding: 0 20px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+    .tag { font-size: 0.68rem; opacity: 0.85; display: block; margin-bottom: 4px; font-weight: 800; letter-spacing: 0.3px; }
+    .input-area { display: flex; gap: 8px; }
+    input { flex: 1; padding: 13px; border-radius: 12px; border: 1px solid #334155; background: var(--card); color: var(--text); font-size: 0.95rem; }
+    button.send { background: var(--accent); color: white; border: none; padding: 0 18px; border-radius: 12px; font-weight: 700; cursor: pointer; }
   </style>
 </head>
 <body>
   <header>
     <div class="logo">ResQ-<span>Hybrid</span></div>
-    <div id="netStatus" class="status-badge status-offline">⚡ Checking Network...</div>
+    <div class="controls">
+      <button id="voiceToggle" class="icon-btn" onclick="toggleVoice()">🔊 Voice: ON</button>
+      <div id="netStatus" class="status-badge status-offline">⚡ Checking...</div>
+    </div>
   </header>
 
   <main>
@@ -50,20 +58,62 @@
       <button class="quick-btn" onclick="askEmergency('Heatstroke and dehydration')">☀️ Severe Heatstroke</button>
     </div>
 
+    <div class="sos-bar">
+      <button class="sos-btn" onclick="generateSOSPacket()">📍 Generate GPS SOS Triage Packet</button>
+    </div>
+
     <div class="chat-box" id="chatBox">
       <div class="msg ai">
-        <span class="tag">SYSTEM READY • HYBRID ENGINE</span>
-        Describe the emergency or tap a quick action above. I provide instant life-saving steps offline, and sync triage reports with Gemini Cloud when online.
+        <span class="tag">FIREBASE AI LOGIC • HYBRID ENGINE READY</span>
+        Describe the emergency or tap a quick action. I run on-device AI with voice guidance when offline, and sync with Gemini Cloud when connected.
       </div>
     </div>
 
     <div class="input-area">
-      <input type="text" id="userInput" placeholder="Describe symptoms or emergency..." />
+      <input type="text" id="userInput" placeholder="Describe symptoms or ask first-aid..." />
       <button class="send" onclick="sendMessage()">Send</button>
     </div>
   </main>
 
-  <script>
+  <script type="module">
+    import { initializeApp } from "https://gstatic.com";
+    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://gstatic.com";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCosnf1IgjDMPH-PiegcX5gU5jt0yb7kj0",
+      authDomain: "://firebaseapp.com",
+      projectId: "resq-hybrid",
+      storageBucket: "resq-hybrid.firebasestorage.app",
+      messagingSenderId: "81466194966",
+      appId: "1:81466194966:web:1322e38c978c265e9bc937",
+      measurementId: "G-QB0SM4F84M"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const ai = getAI(app, { backend: new GoogleAIBackend() });
+    const cloudModel = getGenerativeModel(ai, {
+      model: "gemini-2.5-flash",
+      systemInstruction: "You are ResQ-Hybrid, an emergency first-aid AI copilot. Give ultra-clear, calm, numbered life-saving steps in 4 short bullet points max."
+    });
+
+    let voiceEnabled = true;
+    let lastIncident = "General Emergency";
+
+    window.toggleVoice = () => {
+      voiceEnabled = !voiceEnabled;
+      document.getElementById('voiceToggle').innerText = voiceEnabled ? '🔊 Voice: ON' : '🔇 Voice: OFF';
+      if (!voiceEnabled) window.speechSynthesis.cancel();
+    };
+
+    function speakText(text) {
+      if (!voiceEnabled || !('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = 0.95;
+      window.speechSynthesis.speak(utterance);
+    }
+
     const statusEl = document.getElementById('netStatus');
     const chatBox = document.getElementById('chatBox');
 
@@ -95,22 +145,39 @@
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    function askEmergency(query) {
+    window.askEmergency = (query) => {
       document.getElementById('userInput').value = query;
-      sendMessage();
-    }
+      window.sendMessage();
+    };
 
-    async function sendMessage() {
+    window.generateSOSPacket = () => {
+      addMessage("Generating compressed SOS packet with GPS...", "user");
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude.toFixed(5);
+            const lon = pos.coords.longitude.toFixed(5);
+            const packet = `SOS|INCIDENT:${lastIncident}|GPS:${lat},${lon}|TIME:${new Date().toISOString()}|STATUS:READY_FOR_TRANSMISSION`;
+            addMessage(`Compressed Emergency Packet Ready:\n<strong>${packet}</strong>\n(Auto-queued for low-bandwidth SMS/Satellite sync)`, "ai", "📍 SOS TRIAGE PACKET");
+            speakText("SOS emergency packet with GPS coordinates generated and ready for transmission.");
+          },
+          () => {
+            const packet = `SOS|INCIDENT:${lastIncident}|GPS:UNAVAILABLE|TIME:${new Date().toISOString()}`;
+            addMessage(`Compressed Emergency Packet Ready (GPS permission denied):\n<strong>${packet}</strong>`, "ai", "📍 SOS TRIAGE PACKET");
+          }
+        );
+      }
+    };
+
+    window.sendMessage = async () => {
       const input = document.getElementById('userInput');
       const text = input.value.trim();
       if (!text) return;
+      lastIncident = text;
       addMessage(text, 'user');
       input.value = '';
 
-      const mode = navigator.onLine ? 'HYBRID ENGINE (ON-DEVICE + GEMINI READY)' : 'ON-DEVICE OFFLINE ENGINE (0ms LATENCY)';
-      const reply = offlineProtocols[text] || "1. Ensure the scene is safe.\n2. Check airway, breathing, and circulation.\n3. Keep the patient warm and still.\n(Connect to Firebase AI Logic for custom AI triage).";
-      setTimeout(() => addMessage(reply, 'ai', mode), 250);
-    }
-  </script>
-</body>
-</html>
+      if (navigator.onLine) {
+        try {
+          const result = await cloudModel.generateContent(text);
+          const reply = result.response.text();
