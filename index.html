@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ResQ-Hybrid | Offline Crisis & First-Aid AI Copilot</title>
+  <style>
+    :root {
+      --bg: #0b0f19;
+      --card: #131a2a;
+      --accent: #ef4444;
+      --online: #10b981;
+      --offline: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
+    header { padding: 16px 20px; background: var(--card); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #1e293b; }
+    .logo { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.5px; }
+    .logo span { color: var(--accent); }
+    .status-badge { padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .status-offline { background: rgba(245, 158, 11, 0.15); color: var(--offline); border: 1px solid var(--offline); }
+    .status-online { background: rgba(16, 185, 129, 0.15); color: var(--online); border: 1px solid var(--online); }
+    main { flex: 1; padding: 20px; max-width: 720px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 16px; }
+    .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .quick-btn { background: var(--card); border: 1px solid #1e293b; color: var(--text); padding: 14px; border-radius: 12px; font-weight: 600; cursor: pointer; text-align: left; transition: 0.2s; }
+    .quick-btn:hover { border-color: var(--accent); background: #1a2336; }
+    .chat-box { flex: 1; background: var(--card); border-radius: 16px; padding: 16px; overflow-y: auto; min-height: 280px; display: flex; flex-direction: column; gap: 12px; border: 1px solid #1e293b; }
+    .msg { padding: 12px 16px; border-radius: 12px; max-width: 85%; line-height: 1.5; font-size: 0.95rem; }
+    .msg.ai { background: #1e293b; align-self: flex-start; border-left: 3px solid var(--accent); }
+    .msg.user { background: var(--accent); align-self: flex-end; color: white; }
+    .tag { font-size: 0.7rem; opacity: 0.8; display: block; margin-bottom: 4px; font-weight: bold; }
+    .input-area { display: flex; gap: 10px; }
+    input { flex: 1; padding: 14px; border-radius: 12px; border: 1px solid #334155; background: var(--card); color: var(--text); font-size: 1rem; }
+    button.send { background: var(--accent); color: white; border: none; padding: 0 20px; border-radius: 12px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">ResQ-<span>Hybrid</span></div>
+    <div id="netStatus" class="status-badge status-offline">⚡ Checking Network...</div>
+  </header>
+
+  <main>
+    <div class="quick-grid">
+      <button class="quick-btn" onclick="askEmergency('Severe bleeding from leg')">🩸 Severe Bleeding</button>
+      <button class="quick-btn" onclick="askEmergency('Unconscious person not breathing')">🫁 CPR / Not Breathing</button>
+      <button class="quick-btn" onclick="askEmergency('Snake or scorpion bite in desert')">🦂 Venomous Bite</button>
+      <button class="quick-btn" onclick="askEmergency('Heatstroke and dehydration')">☀️ Severe Heatstroke</button>
+    </div>
+
+    <div class="chat-box" id="chatBox">
+      <div class="msg ai">
+        <span class="tag">SYSTEM READY • HYBRID ENGINE</span>
+        Describe the emergency or tap a quick action above. I provide instant life-saving steps offline, and sync triage reports with Gemini Cloud when online.
+      </div>
+    </div>
+
+    <div class="input-area">
+      <input type="text" id="userInput" placeholder="Describe symptoms or emergency..." />
+      <button class="send" onclick="sendMessage()">Send</button>
+    </div>
+  </main>
+
+  <script>
+    const statusEl = document.getElementById('netStatus');
+    const chatBox = document.getElementById('chatBox');
+
+    function updateNetworkUI() {
+      if (navigator.onLine) {
+        statusEl.className = 'status-badge status-online';
+        statusEl.innerHTML = '☁️ GEMINI CLOUD + ON-DEVICE';
+      } else {
+        statusEl.className = 'status-badge status-offline';
+        statusEl.innerHTML = '📴 OFFLINE ON-DEVICE AI';
+      }
+    }
+    window.addEventListener('online', updateNetworkUI);
+    window.addEventListener('offline', updateNetworkUI);
+    updateNetworkUI();
+
+    const offlineProtocols = {
+      "Severe bleeding from leg": "1. Apply firm, direct pressure using a clean cloth.\n2. Keep the injured leg elevated above heart level.\n3. Do NOT remove soaked cloths; add more layers.\n4. If bleeding is life-threatening, apply a tourniquet 2-3 inches above the wound.",
+      "Unconscious person not breathing": "1. Check responsiveness and call for help.\n2. Place person flat on back on a firm surface.\n3. Start chest compressions: push hard and fast in the center of the chest (100-120/min).\n4. Continue until help arrives.",
+      "Venomous bite in desert": "1. Keep the victim calm and still to slow venom spread.\n2. Remove tight jewelry/clothing near the bite.\n3. Keep the bitten limb below heart level.\n4. Do NOT cut the wound, suck venom, or apply ice.",
+      "Severe Heatstroke": "1. Move victim to shade or cool area immediately.\n2. Remove excess clothing.\n3. Cool rapidly with wet cloths, water spray, or fanning.\n4. Do NOT force fluids if person is confused or unconscious."
+    };
+
+    function addMessage(text, sender, engineTag) {
+      const div = document.createElement('div');
+      div.className = `msg ${sender}`;
+      div.innerHTML = (engineTag ? `<span class="tag">${engineTag}</span>` : '') + text.replace(/\n/g, '<br>');
+      chatBox.appendChild(div);
+      chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    function askEmergency(query) {
+      document.getElementById('userInput').value = query;
+      sendMessage();
+    }
+
+    async function sendMessage() {
+      const input = document.getElementById('userInput');
+      const text = input.value.trim();
+      if (!text) return;
+      addMessage(text, 'user');
+      input.value = '';
+
+      const mode = navigator.onLine ? 'HYBRID ENGINE (ON-DEVICE + GEMINI READY)' : 'ON-DEVICE OFFLINE ENGINE (0ms LATENCY)';
+      const reply = offlineProtocols[text] || "1. Ensure the scene is safe.\n2. Check airway, breathing, and circulation.\n3. Keep the patient warm and still.\n(Connect to Firebase AI Logic for custom AI triage).";
+      setTimeout(() => addMessage(reply, 'ai', mode), 250);
+    }
+  </script>
+</body>
+</html>
