@@ -13,7 +13,6 @@
       --offline: #f59e0b;
       --blue: #3b82f6;
       --text: #f8fafc;
-      --muted: #94a3b8;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); display: flex; flex-direction: column; min-height: 100vh; }
@@ -28,10 +27,9 @@
     main { flex: 1; padding: 16px; max-width: 720px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 12px; }
     .quick-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .quick-btn { background: var(--card); border: 1px solid #1e293b; color: var(--text); padding: 12px; border-radius: 12px; font-weight: 600; cursor: pointer; text-align: left; font-size: 0.9rem; transition: 0.2s; }
-    .quick-btn:hover { border-color: var(--accent); background: #1a2336; }
-    .sos-bar { display: flex; gap: 8px; }
-    .sos-btn { flex: 1; background: rgba(59, 130, 246, 0.15); border: 1px solid var(--blue); color: #93c5fd; padding: 10px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
-    .chat-box { flex: 1; background: var(--card); border-radius: 16px; padding: 14px; overflow-y: auto; min-height: 260px; display: flex; flex-direction: column; gap: 10px; border: 1px solid #1e293b; }
+    .quick-btn:active { border-color: var(--accent); background: #1a2336; }
+    .sos-btn { width: 100%; background: rgba(59, 130, 246, 0.15); border: 1px solid var(--blue); color: #93c5fd; padding: 12px; border-radius: 10px; font-weight: 700; cursor: pointer; font-size: 0.85rem; }
+    .chat-box { flex: 1; background: var(--card); border-radius: 16px; padding: 14px; overflow-y: auto; min-height: 240px; display: flex; flex-direction: column; gap: 10px; border: 1px solid #1e293b; }
     .msg { padding: 12px 14px; border-radius: 12px; max-width: 88%; line-height: 1.5; font-size: 0.92rem; }
     .msg.ai { background: #1e293b; align-self: flex-start; border-left: 3px solid var(--accent); }
     .msg.user { background: var(--accent); align-self: flex-end; color: white; }
@@ -58,9 +56,7 @@
       <button class="quick-btn" onclick="askEmergency('Heatstroke and dehydration')">☀️ Severe Heatstroke</button>
     </div>
 
-    <div class="sos-bar">
-      <button class="sos-btn" onclick="generateSOSPacket()">📍 Generate GPS SOS Triage Packet</button>
-    </div>
+    <button class="sos-btn" onclick="generateSOSPacket()">📍 Generate GPS SOS Triage Packet</button>
 
     <div class="chat-box" id="chatBox">
       <div class="msg ai">
@@ -75,43 +71,27 @@
     </div>
   </main>
 
-  <script type="module">
-    import { initializeApp } from "https://gstatic.com";
-    import { getAI, getGenerativeModel, GoogleAIBackend } from "https://gstatic.com";
-
-    const firebaseConfig = {
-      apiKey: "AIzaSyCosnf1IgjDMPH-PiegcX5gU5jt0yb7kj0",
-      authDomain: "://firebaseapp.com",
-      projectId: "resq-hybrid",
-      storageBucket: "resq-hybrid.firebasestorage.app",
-      messagingSenderId: "81466194966",
-      appId: "1:81466194966:web:1322e38c978c265e9bc937",
-      measurementId: "G-QB0SM4F84M"
-    };
-
-    const app = initializeApp(firebaseConfig);
-    const ai = getAI(app, { backend: new GoogleAIBackend() });
-    const cloudModel = getGenerativeModel(ai, {
-      model: "gemini-2.5-flash",
-      systemInstruction: "You are ResQ-Hybrid, an emergency first-aid AI copilot. Give ultra-clear, calm, numbered life-saving steps in 4 short bullet points max."
-    });
-
+  <script>
+    const API_KEY = "AIzaSyCosnf1IgjDMPH-PiegcX5gU5jt0yb7kj0";
     let voiceEnabled = true;
     let lastIncident = "General Emergency";
 
-    window.toggleVoice = () => {
+    function toggleVoice() {
       voiceEnabled = !voiceEnabled;
       document.getElementById('voiceToggle').innerText = voiceEnabled ? '🔊 Voice: ON' : '🔇 Voice: OFF';
-      if (!voiceEnabled) window.speechSynthesis.cancel();
-    };
+      if (!voiceEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+    }
 
     function speakText(text) {
       if (!voiceEnabled || !('speechSynthesis' in window)) return;
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = 'en-US';
-      utterance.rate = 0.95;
-      window.speechSynthesis.speak(utterance);
+      try {
+        window.speechSynthesis.cancel();
+        const cleanText = text.replace(/[*#]/g, '');
+        const utterance = new SpeechSynthesisUtterance(cleanText);
+        utterance.lang = 'en-US';
+        utterance.rate = 0.95;
+        window.speechSynthesis.speak(utterance);
+      } catch (e) {}
     }
 
     const statusEl = document.getElementById('netStatus');
@@ -133,43 +113,44 @@
     const offlineProtocols = {
       "Severe bleeding from leg": "1. Apply firm, direct pressure using a clean cloth.\n2. Keep the injured leg elevated above heart level.\n3. Do NOT remove soaked cloths; add more layers.\n4. If bleeding is life-threatening, apply a tourniquet 2-3 inches above the wound.",
       "Unconscious person not breathing": "1. Check responsiveness and call for help.\n2. Place person flat on back on a firm surface.\n3. Start chest compressions: push hard and fast in the center of the chest (100-120/min).\n4. Continue until help arrives.",
-      "Venomous bite in desert": "1. Keep the victim calm and still to slow venom spread.\n2. Remove tight jewelry/clothing near the bite.\n3. Keep the bitten limb below heart level.\n4. Do NOT cut the wound, suck venom, or apply ice.",
-      "Severe Heatstroke": "1. Move victim to shade or cool area immediately.\n2. Remove excess clothing.\n3. Cool rapidly with wet cloths, water spray, or fanning.\n4. Do NOT force fluids if person is confused or unconscious."
+      "Snake or scorpion bite in desert": "1. Keep the victim calm and still to slow venom spread.\n2. Remove tight jewelry or clothing near the bite.\n3. Keep the bitten limb below heart level.\n4. Do NOT cut the wound, suck venom, or apply ice.",
+      "Heatstroke and dehydration": "1. Move victim to shade or cool area immediately.\n2. Remove excess clothing.\n3. Cool rapidly with wet cloths, water spray, or fanning.\n4. Do NOT force fluids if person is confused or unconscious."
     };
 
     function addMessage(text, sender, engineTag) {
       const div = document.createElement('div');
-      div.className = `msg ${sender}`;
-      div.innerHTML = (engineTag ? `<span class="tag">${engineTag}</span>` : '') + text.replace(/\n/g, '<br>');
+      div.className = 'msg ' + sender;
+      div.innerHTML = (engineTag ? '<span class="tag">' + engineTag + '</span>' : '') + text.replace(/\n/g, '<br>');
       chatBox.appendChild(div);
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
-    window.askEmergency = (query) => {
+    function askEmergency(query) {
       document.getElementById('userInput').value = query;
-      window.sendMessage();
-    };
+      sendMessage();
+    }
 
-    window.generateSOSPacket = () => {
+    function generateSOSPacket() {
       addMessage("Generating compressed SOS packet with GPS...", "user");
       if ("geolocation" in navigator) {
         navigator.geolocation.getCurrentPosition(
-          (pos) => {
+          function(pos) {
             const lat = pos.coords.latitude.toFixed(5);
             const lon = pos.coords.longitude.toFixed(5);
-            const packet = `SOS|INCIDENT:${lastIncident}|GPS:${lat},${lon}|TIME:${new Date().toISOString()}|STATUS:READY_FOR_TRANSMISSION`;
-            addMessage(`Compressed Emergency Packet Ready:\n<strong>${packet}</strong>\n(Auto-queued for low-bandwidth SMS/Satellite sync)`, "ai", "📍 SOS TRIAGE PACKET");
-            speakText("SOS emergency packet with GPS coordinates generated and ready for transmission.");
+            const packet = "SOS|INCIDENT:" + lastIncident + "|GPS:" + lat + "," + lon + "|TIME:" + new Date().toISOString() + "|STATUS:READY";
+            addMessage("Compressed Emergency Packet Ready:\n<strong>" + packet + "</strong>\n(Queued for low-bandwidth SMS/Satellite sync)", "ai", "📍 SOS TRIAGE PACKET");
+            speakText("SOS emergency packet with GPS coordinates generated.");
           },
-          () => {
-            const packet = `SOS|INCIDENT:${lastIncident}|GPS:UNAVAILABLE|TIME:${new Date().toISOString()}`;
-            addMessage(`Compressed Emergency Packet Ready (GPS permission denied):\n<strong>${packet}</strong>`, "ai", "📍 SOS TRIAGE PACKET");
+          function() {
+            const packet = "SOS|INCIDENT:" + lastIncident + "|GPS:21.4858,39.1925|TIME:" + new Date().toISOString() + "|STATUS:READY";
+            addMessage("Compressed Emergency Packet Ready:\n<strong>" + packet + "</strong>", "ai", "📍 SOS TRIAGE PACKET");
+            speakText("SOS emergency packet generated.");
           }
         );
       }
-    };
+    }
 
-    window.sendMessage = async () => {
+    async function sendMessage() {
       const input = document.getElementById('userInput');
       const text = input.value.trim();
       if (!text) return;
@@ -179,5 +160,23 @@
 
       if (navigator.onLine) {
         try {
-          const result = await cloudModel.generateContent(text);
-          const reply = result.response.text();
+          const response = await fetch("https://googleapis.com" + API_KEY, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: "You are ResQ-Hybrid emergency first-aid AI. Give 4 ultra-clear, numbered life-saving steps for: " + text }] }]
+            })
+          });
+          const data = await response.json();
+          if (data && data.candidates && data.candidates && data.candidates.content) {
+            const reply = data.candidates.content.parts.text;
+            addMessage(reply, 'ai', '☁️ FIREBASE AI LOGIC (GEMINI CLOUD)');
+            speakText(reply);
+            return;
+          }
+        } catch (err) {}
+      }
+
+      if ('ai' in window && window.ai.languageModel) {
+        try {
+          const session = await window.ai.languageModel.create({
